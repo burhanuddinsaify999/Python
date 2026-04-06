@@ -1,0 +1,387 @@
+# Student Management System
+# Developed by Burhanuddin Saify (Class 12)
+import mysql.connector
+conn=mysql.connector.connect(host='localhost',user='root',passwd='1234',use_pure=True)
+cur=conn.cursor()
+cur.execute('create database if not exists student')
+cur.execute('use student')
+cur.execute('create table if not exists student_data(rollno int primary key,name varchar(25),english_marks int, hindi_marks int,maths_marks int , science_marks int,computer_science_marks int,percentage decimal(5,2))')
+# add data , rank list , progress card , failed student , delete a record , update record , view all
+def add_data():
+    while True : 
+        while True:
+            try:
+                name =input("Enter student name : ")
+                break
+            except Exception as e:
+                print('Error !!', e)
+        while True:
+            try:
+                roll_no=int(input('Enter student roll no. : '))
+                cur.execute('select * from student_data where rollno={}'.format(roll_no))
+                data=cur.fetchone()
+                if data is None:
+                    break
+                else:
+                    print("Roll number already exist!!")
+            except Exception as e:
+                print("Error !!",e)
+        while True :
+            try:
+                eng=int(input('Enter student english marks : '))
+                if eng <=100:
+                    break
+                else:
+                    raise KeyError
+            except KeyError:
+                print('Marks cannot be more than 100')
+            except Exception as e:
+                print('Error !!',e)
+        while True :
+            try:
+                hindi=int(input('Enter student hindi marks : '))
+                if hindi <=100:
+                    break
+                else:
+                    raise KeyError
+            except KeyError:
+                print('Marks cannot be more than 100')
+            except Exception as e:
+                print('Error !!',e)
+        while True :
+            try:
+                maths=int(input('Enter student maths marks : '))
+                if maths <=100:
+                    break
+                else:
+                    raise KeyError
+            except KeyError:
+                print('Marks cannot be more than 100')
+            except Exception as e:
+                print('Error !!',e)
+        while True :
+            try:
+                science=int(input('Enter student science marks : '))
+                if science <=100:
+                    break
+                else:
+                    raise KeyError
+            except KeyError:
+                print('Marks cannot be more than 100')
+            except Exception as e:
+                print('Error !!',e)
+        while True :
+            try:
+                computer_science=int(input('Enter student computer science marks : '))
+                if computer_science <=100:
+                    break
+                else:
+                    raise KeyError
+            except KeyError:
+                print('Marks cannot be more than 100')
+            except Exception as e:
+                print('Error !!',e)
+        per=(eng+hindi+maths+science+computer_science)/5
+        cur.execute('insert into student_data values({},"{}",{},{},{},{},{},{})'.format(roll_no,name,eng,hindi,maths,science,computer_science,per))
+        conn.commit()
+        ans=input("Do you want to add more student records (yes/no) : ").lower()
+        if ans == 'no':
+            break
+def rank_list():
+    cur.execute('select rollno , name , percentage from student_data order by percentage desc')
+    data=cur.fetchall()
+    print('{:^20}{:^40}{:^15}'.format('Roll no. ','name','percentage'))
+    for i in data:
+        print('{:^20}{:^40}{:^15}'.format(i[0],i[1],i[2]))
+def progress_card():
+    while True:
+            try:
+                roll_no=int(input('Enter student roll no. : '))
+                break
+            except Exception as e:
+                print("Error !!",e)
+    cur.execute('select * from student_data where rollno = {}'.format(roll_no))
+    data=cur.fetchone()
+    if data is None:
+        print("Record not found!!!")
+    else:
+        print('-------------------------------------------------------------------------')
+        print()
+        print()
+        print('                                name : {} '.format(data[1]))
+        print()
+        print('                                roll number : {}'.format(data[0]))
+        print()
+        print('English marks : ',data[2])
+        print('Hindi marks : ',data[3])
+        print('Maths marks : ',data[4])
+        print('Science marks : ',data[5])
+        print('computer science marks : ', data[6])
+        print()
+        print('                                                       PERCENT : ',data[7])
+        print()
+        print('-------------------------------------------------------------------------')
+def failed_list():
+    cur.execute('select rollno,name,percentage from student_data where percentage < 33')
+    data=cur.fetchall()
+    if not data :
+        print("No record found ")
+        return
+    print('{:>20}{:>30}{:>25}'.format('Roll no. ','name','percentage'))
+    for i in data:
+        print('{:>15}{:>35}{:>25}'.format(i[0],i[1],i[2]))  
+def delete_record():
+    while True:
+        try:
+            rollno=int(input('Enter student roll number to be deleted : '))
+            break
+        except Exception as e:
+            print('Error !!',e)
+    cur.execute('select * from student_data where rollno = {}'.format(rollno))
+    data=cur.fetchone()
+    if data is None:
+        print('No record found ')
+        return
+    ans=input('Are you ready to delete student record (yes/no) : ').lower()
+    if ans=='yes':
+        cur.execute('Delete from student_data where rollno = {}'.format(rollno))
+        conn.commit()
+        print('Roll number : ',rollno,'Deleted successfully!!')
+def update_record():
+    def update_rollno():
+        while True:
+            try:
+                rollno=int(input('Enter the roll number to be updated : '))
+                cur.execute('select * from student_data where rollno = {}'.format(rollno))
+                data=cur.fetchone()
+                if data is None:
+                    print('Entered roll number does not exists!!')
+                else:
+                    break
+            except Exception as e:
+                print('Error !!', e)
+        while True:
+            try:
+                updated_rollno = int(input("Enter new roll no. : "))
+                cur.execute('Select * from student_data where rollno = {}'.format(updated_rollno))
+                data=cur.fetchone()
+                if data is not None:
+                    print("Roll number already exists !")
+                else:
+                    break
+            except Exception as e:
+                print('Error !!',e)
+        cur.execute('update student_data set rollno = {} where rollno = {}'.format(updated_rollno,rollno))
+        print('Roll number successfully changed from ',rollno,'To',updated_rollno)
+        conn.commit()
+    def update_name():
+        while True:
+            try:
+                rollno=int(input('Enter roll number of student : '))
+                cur.execute('select * from student_data where rollno = {}'.format(rollno))
+                data=cur.fetchone()
+                if data is None:
+                    print('Entered roll number not exists!!')
+                else:
+                    break
+            except Exception as e:
+                print('Error !!', e)
+        while True:
+            try:
+                u_name=input('Enter the new name of student : ')
+                break
+            except Exception as e:
+                print('Error !!',e)
+        cur.execute('update student_data set name = "{}" where rollno = {}'.format(u_name,rollno))
+        conn.commit()
+        print('name of student with roll number ',rollno,'changed successfully to ',u_name)
+    def update_engmarks():  # update percentage in every case of updating  marks
+        while True:
+            try:
+                rollno=int(input('Enter roll number of student : '))
+                cur.execute('select * from student_data where rollno = {}'.format(rollno))
+                data=cur.fetchone()
+                if data is None:
+                    print('Entered roll number not exists!!')
+                else:
+                    break
+            except Exception as e:
+                print('Error !!', e)
+        while True:
+            try:
+                eng_marks=int(input('Enter updated English marks : '))
+                break
+            except Exception as e:
+                print('Error !!', e)
+        per=(eng_marks+data[3]+data[4]+data[5]+data[6])/5
+        cur.execute('update student_data set english_marks={},percentage = {} where rollno={}'.format(eng_marks,per,rollno))
+        conn.commit()
+        print('Record updated successfully!')
+    def update_hindimarks():
+        while True:
+            try:
+                rollno=int(input('Enter roll number of student : '))
+                cur.execute('select * from student_data where rollno = {}'.format(rollno))
+                data=cur.fetchone()
+                if data is None:
+                    print('Entered roll number not exists!!')
+                else:
+                    break
+            except Exception as e:
+                print('Error !!', e)
+        while True:
+            try:
+                hindi_marks=int(input('Enter updated hindi marks : '))
+                break
+            except Exception as e:
+                print('Error !!', e)
+        per=(data[2]+hindi_marks+data[4]+data[5]+data[6])/5
+        cur.execute('update student_data set hindi_marks={}, percentage = {} where rollno={}'.format(hindi_marks,per,rollno))
+        conn.commit()
+        print('Record updated successfully!')
+    def update_mathsmarks():
+        while True:
+            try:
+                rollno=int(input('Enter roll number of student : '))
+                cur.execute('select * from student_data where rollno = {}'.format(rollno))
+                data=cur.fetchone()
+                if data is None:
+                    print('Entered roll number not exists!!')
+                else:
+                    break
+            except Exception as e:
+                print('Error !!', e)
+        while True:
+            try:
+                maths_marks=int(input('Enter updated maths marks : '))
+                break
+            except Exception as e:
+                print('Error !!', e)
+        per=(data[2]+data[3]+maths_marks+data[5]+data[6])/5
+        cur.execute('update student_data set maths_marks={}, percentage = {} where rollno={}'.format(maths_marks,per,rollno))
+        conn.commit()
+        print('Record updated successfully!')
+    def update_sciencemarks():
+        while True:
+            try:
+                rollno=int(input('Enter roll number of student : '))
+                cur.execute('select * from student_data where rollno = {}'.format(rollno))
+                data=cur.fetchone()
+                if data is None:
+                    print('Entered roll number not exists!!')
+                else:
+                    break
+            except Exception as e:
+                print('Error !!', e)
+        while True:
+            try:
+                science_marks=int(input('Enter updated science marks : '))
+                break
+            except Exception as e:
+                print('Error !!', e)
+        per=(data[2]+data[3]+data[4]+science_marks+data[6])/5
+        cur.execute('update student_data set science_marks={}, percentage = {} where rollno={}'.format(science_marks,per,rollno))
+        conn.commit()
+        print('Record updated successfully!')
+    def update_computersceincemarks():
+        while True:
+            try:
+                rollno=int(input('Enter roll number of student : '))
+                cur.execute('select * from student_data where rollno = {}'.format(rollno))
+                data=cur.fetchone()
+                if data is None:
+                    print('Entered roll number not exists!!')
+                else:
+                    break
+            except Exception as e:
+                print('Error !!', e)
+        while True:
+            try:
+                cs_marks=int(input('Enter updated computer science marks : '))
+                break
+            except Exception as e:
+                print('Error !!', e)
+        per=(data[2]+data[3]+data[4]+data[5]+cs_marks)/5
+        cur.execute('update student_data set computer_science_marks={} , percentage = {} where rollno={}'.format(cs_marks,per,rollno))
+        conn.commit()
+        print('Record updated successfully!')
+    while True:
+            try:
+                passkey=int(input('Enter passkey to continue : '))
+                break
+            except Exception as e:
+                print('Error !!',e)
+    if passkey!=1234:
+        print('Wrong passkey!!')
+        print('access declined!!')
+        return
+    while True:
+        print('update english marks----------------1')
+        print('update hindi marks------------------2')
+        print('update maths marks------------------3')
+        print('update science marks----------------4')
+        print('update computer science marks-------5')
+        try:
+            c=int(input('Enter your choice between 1-5 : '))
+            if c >0 and c<=5:
+                break
+            else:
+                print("Enter valid number between 1-5 !!!")
+        except Exception as e:
+            print('Error!',e)
+    if c ==1:
+        update_engmarks()
+    elif c==2:
+        update_hindimarks()
+    elif c==3:
+        update_mathsmarks()
+    elif c==4:
+        update_sciencemarks()
+    elif c==5:
+        update_computersceincemarks()
+def view_all():
+    cur.execute('select * from student_data')
+    data=cur.fetchall()
+    print(' -------------------------------------------------------------------------------------------------------------------------------------------------------------')
+    print('|{:^20}|{:^40}|{:^15}|{:^15}|{:^15}|{:^15}|{:^15}|{:^15}|'.format('Roll no. ','name','English mark','Hindi mark','Maths mark','Science mark','cs mark','percentage'))
+    for i in data:
+        print('|{:^20}|{:^40}|{:^15}|{:^15}|{:^15}|{:^15}|{:^15}|{:^15}|'.format(i[0],i[1],i[2],i[3],i[4],i[5],i[6],i[7]))
+    print(' -------------------------------------------------------------------------------------------------------------------------------------------------------------')
+while True:
+    print("To enter record -----------------1")
+    print("To view Rank list----------------2")
+    print("To view progress card------------3")
+    print("To view Failed student-----------4")
+    print('To delete a record---------------5')
+    print("To update record-----------------6")
+    print("To view all student--------------7")
+    print("To exit--------------------------8") 
+    while True:
+        try:
+            choice=int(input("Enter your choice between 1-8 : "))
+            if choice >0 and choice<=8:
+                break
+            else:
+                print("Enter valid number between 1-8 !!!")
+        except Exception as e:
+            print("Error!",e)
+    if choice ==1:
+        add_data()
+    elif choice ==2:
+        rank_list()
+    elif choice==3:
+        progress_card()
+    elif choice==4:
+        failed_list()
+    elif choice ==5:
+        delete_record()
+    elif choice ==6:
+        update_record()
+    elif choice==7:
+        view_all()
+    elif choice==8:
+        print("Thank you")
+        conn.close()
+        break
+# Student Management System
+# Developed by Burhanuddin Saify (Class 12)
