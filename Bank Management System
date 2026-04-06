@@ -1,0 +1,549 @@
+                                              # Bank Management System
+                                      # Developed by Burhanuddin Saify (Class 12)
+import mysql.connector 
+import random 
+con=mysql.connector.connect(host='localhost',user='root',passwd='1234',use_pure=True) 
+cur=con.cursor() 
+cur.execute('create database if not exists bank') 
+cur.execute('use bank') 
+cur.execute('CREATE TABLE IF NOT EXISTS data(name VARCHAR(35),aadhar BIGINT,mobile_number BIGINT,account_number INT,pin INT,balance INT)') 
+cur.execute('CREATE TABLE IF NOT EXISTS report (service_tax  FLOAT(20, 10),total_withdrawl  INT,total_deposit    INT,total_transfer   INT)') 
+cur.execute('select * from report') 
+data=cur.fetchone() 
+if data is None: 
+    cur.execute("insert into report values(0,0,0,0)")   
+cur.execute('CREATE TABLE IF NOT EXISTS transaction (sencer_acc INT,receiver_acc INT,date_of_transaction DATE,received INT,withdrawl INT,mode_of__transaction VARCHAR(20),updated_balance INT)') 
+def date_of_trans(): 
+    import time 
+    current_date = str(time.strftime("%Y-%m-%d", time.localtime())) 
+    return current_date 
+def acc_num(): 
+    acc = (str(random.randint(1,9)) + str(random.randint(0,9)) +str(random.randint(0,9)) +str(random.randint(0,9)) +str(random.randint(0,9)) +str(random.randint(0,9)) +str(random.randint(0,9)) +str(random.randint(0,9))) 
+    cur.execute('select * from data where account_number="{}"'.format(acc)) 
+    data=cur.fetchone() 
+    if data is None: 
+        acc=int(acc) 
+        return acc 
+    else: 
+        return acc_num() 
+             
+def createacc(): 
+    while True: 
+        try: 
+                name = input('Enter your name : ').strip() 
+                if len(name) >0: 
+                        break 
+                else: 
+                      print("Enter valid name") 
+        except Exception as e: 
+                print('Error !!\n{}'.format(e)) 
+    while True: 
+        try: 
+                aadhar=input("Enter your 12 digit aadhar number : ") 
+                if (len(aadhar) ==12) and (aadhar.isdigit()): 
+                        aadhar=int(aadhar) 
+                        cur.execute('select * from data where aadhar ={}'.format(aadhar)) 
+                        data=cur.fetchone() 
+                        if data is None: 
+                            break 
+                        else: 
+                          print('aadhar already exists....') 
+                else: 
+                    print("error!!...Enter 12 digit aadhar number correctly!...") 
+        except Exception as e: 
+                print('Error !!\n{}'.format(e)) 
+    while True: 
+          try: 
+                phone_number=input("Enter your 10 digit phone number here : ") 
+                if (len(phone_number) ==10) and (phone_number.isdigit()) and (phone_number[0]!='0'): 
+                      phone_number=int(phone_number) 
+                      break 
+                else:    
+                      print("error!!...Enter your 10 digit mobile number correctly!...") 
+          except Exception as e: 
+                print('Error !!\n{}'.format(e)) 
+    while True: 
+          try: 
+                pin=int(input("Set your 4 digit pin : ")) 
+                if pin>999 and pin <=9999: 
+                      break 
+                else: 
+                      print("Enter valid 4 digit pin")      
+          except Exception as e: 
+                print('Error !!\n{}'.format(e)) 
+    account_number = acc_num() 
+    cur.execute(''' 
+        INSERT INTO data  
+        VALUES ("{}", {}, {}, {}, {}, 0) 
+        '''.format(name, aadhar, phone_number, account_number, pin)) 
+    con.commit() 
+    print("Your account number is {}".format(account_number)) 
+def deposit(): 
+      while True: 
+            try: 
+                  acc_num=int(input("Enter your account number : ")) 
+                  break 
+            except Exception as e: 
+                print('Error !!\n{}'.format(e)) 
+      date=date_of_trans() 
+      cur.execute("select * from data where account_number = {}".format(acc_num)) 
+      data=cur.fetchone() 
+      if data is None: 
+            print("you have entered wrong account number...") 
+            return 
+      else: 
+            while True: 
+                  try: 
+                        amt=int(input("Enter amount : ")) 
+                        if amt>0: 
+                              break 
+                        else: 
+                              print(" amount should be greater than 0 ") 
+                              return 
+                  except Exception as e: 
+                        print('Error !!\n{}'.format(e)) 
+      cur.execute("update data set balance = balance + {} where account_number = {}".format(amt,acc_num)) 
+      cur.execute("update report set total_deposit = total_deposit + {}".format(amt)) 
+      cur.execute('insert into transaction values(0,{},"{}",{},0,"Deposited",{})'.format(acc_num,date,amt,data[5]+amt)) 
+      con.commit() 
+      print("amount {} has been successfully credited to your account number {}".format(amt,acc_num)) 
+ 
+def withdrawl(): 
+    while True: 
+        try: 
+            acc_num = int(input("Enter your account number : ")) 
+            break 
+        except Exception as e: 
+            print("Error !!\n{}".format(e)) 
+ 
+    date = date_of_trans() 
+ 
+    cur.execute("SELECT * FROM data WHERE account_number = {}".format(acc_num)) 
+    data = cur.fetchone() 
+    if data is None: 
+        print("You have entered wrong account number...") 
+        return 
+ 
+    while True: 
+        try: 
+            amt = int(input("Enter amount to withdrawl : ")) 
+            if amt <= 0: 
+                print("Error!! enter valid amount....") 
+                return 
+            if data[5] < amt: 
+                print("Insufficient balance...") 
+                return 
+            pin = int(input("Enter pin : ")) 
+            if data[4] != pin: 
+                print("You have entered wrong pin ") 
+                return 
+            tax = amt * 0.5 / 100 
+            total_deduct = amt     # Tax is only for report, not deducted from user balance 
+ 
+            # Calculate updated balance 
+ 
+            new_balance = data[5] - total_deduct 
+            # UPDATE BALANCE 
+            cur.execute("UPDATE data SET balance = balance - {} WHERE account_number = {}".format( 
+                total_deduct,  
+                acc_num)) 
+            # UPDATE REPORT 
+            cur.execute("UPDATE report SET total_withdrawl = total_withdrawl + {}".format(amt)) 
+            cur.execute("UPDATE report SET service_tax = service_tax + {}".format(tax)) 
+ 
+            # INSERT INTO TRANSACTION TABLE 
+            cur.execute( 'INSERT INTO transaction VALUES ({}, {}, "{}", {}, {}, "WITHDRAWAL", {})' .format(acc_num, 0, date, 0, amt, new_balance)) 
+            con.commit() 
+            print("You have successfully withdrawl rupees {} from your account...".format(amt - tax)) 
+            print("Tax deducted : {}".format(tax)) 
+            return 
+        except Exception as e: 
+            print("Error !!\n{}".format(e)) 
+def transfer(): 
+      while True: 
+            try: 
+                  sender_acc_num=int(input("Enter your(sender) account number : ")) 
+                  break 
+            except Exception as e: 
+                print('Error !!\n{}'.format(e)) 
+      cur.execute("select * from data where account_number = {}".format(sender_acc_num)) 
+      sen_data=cur.fetchone() 
+      if sen_data is None: 
+            print("you have entered your account number wrong...") 
+            return 
+      else: 
+            while True: 
+                  try: 
+                        receiver_acc_num=int(input("Enter receiver account number : ")) 
+                        break 
+                  except Exception as e: 
+                                  print('Error !!\n{}'.format(e)) 
+      cur.execute("select * from data where account_number = {}".format(receiver_acc_num)) 
+      rec_data=cur.fetchone() 
+      date=date_of_trans() 
+      if rec_data is None: 
+            print("receiver account number not found...") 
+            return 
+      else: 
+            while True: 
+                  try: 
+                        amt=int(input("Enter the amount : ")) 
+                        if amt>0: 
+                              if sen_data[5]>=amt: 
+                                    while True: 
+                                          try: 
+                                                pin=int(input("Enter your pin : ")) 
+                                                if sen_data[4]==pin: 
+                                                      tax=amt*0.5/100 
+                                                      #transferring amt 
+                                                      cur.execute( 
+                                                          "UPDATE data SET balance = balance - {} WHERE account_number = {}".format( 
+                                                                    amt,  
+                                                                    sender_acc_num)) 
+                                                      cur.execute( "UPDATE data SET balance = balance + {} WHERE account_number = {}".format( amt - tax,  receiver_acc_num)) 
+                                                      #updating report 
+                                                      cur.execute("update report set service_tax = service_tax + {}".format(tax))
+                                                      cur.execute("update report set total_transfer = total_transfer + {}".format(amt)) 
+                                                      #inserting in sender transaction history 
+                                                      cur.execute( "INSERT INTO transaction VALUES ({}, {}, '{}', {}, {}, 'Transfer-sent', {})".format( sender_acc_num,  receiver_acc_num,date,0,amt,sen_data[5]-amt)) 
+                                                      #inserting in receiver transaction history 
+                                                      cur.execute( 
+                                                                "INSERT INTO transaction VALUES ({}, {}, '{}', {}, {},'Transfer-receiver', {})".format( sender_acc_num,receiver_acc_num,date,amt,0,rec_data[5]+amt)) 
+                                                      #saving the details 
+                                                      con.commit() 
+                                                      print('tax deducted : {}'.format(tax)) 
+                                                      print("rupee {} has been successfully transferred from {} to {}".format( amt - tax,sender_acc_num,receiver_acc_num)) 
+                                                      return 
+                                                else: 
+                                                      print("You have entered wrong pin...") 
+                                                      return 
+                                          except Exception as e: 
+                                                print('Error !!\n{}'.format(e)) 
+                              else: 
+                                    print("insufficient balance..") 
+                        else: 
+                              print("Enter valid amount") 
+                  except Exception as e: 
+                                  print('Error !!\n{}'.format(e)) 
+def update_info(): 
+      def update_name(): 
+            while True: 
+                  try: 
+                        acc_num=int(input("Enter your account number : ")) 
+                        break 
+                  except Exception as e: 
+                        print('Error !!\n{}'.format(e)) 
+            cur.execute("select * from data where account_number = {}".format(acc_num)) 
+            data=cur.fetchone() 
+            if data is None : 
+                  print("account number not found ...") 
+                  return 
+            else: 
+                  print("Your current name is {}".format(data[0])) 
+                  while True: 
+                        try: 
+                              pin=int(input("Enter your pin : ")) 
+                              if data[4]==pin: 
+                                    new_name=input("Enter your new name : ") 
+                                    cur.execute( 
+                                        "UPDATE data SET name = '{}' WHERE account_number = {}".format( 
+                                            new_name,  
+                                            acc_num)) 
+                                    con.commit() 
+                                    print("your name successfully changed from {} to {}".format(data[0],new_name)) 
+                                    return 
+                              else: 
+                                    print("You have entered wrong pin!!")                       
+                        except Exception as e: 
+                              print('Error !!\n{}'.format(e)) 
+      def update_aadhar_num(): 
+            while True: 
+                  try: 
+                        acc_num=int(input("Enter your account number : ")) 
+                        break 
+                  except Exception as e: 
+                                  print('Error !!\n{}'.format(e)) 
+            cur.execute("select * from data where account_number = {}".format(acc_num)) 
+            data=cur.fetchone() 
+            if data is None : 
+                  print("account number not found ...") 
+                  return 
+            else: 
+                  print("Your current aadhar number is XXXX XXXX {}".format((data[1]%10000))) 
+                  while True: 
+                        try: 
+                              new_aadhar_num=int(input("Enter your new 12 digit aadhar number here : ")) 
+                              if len(str(new_aadhar_num))==12: 
+                                    while True: 
+                                          try: 
+                                                pin=int(input("Enter your pin : ")) 
+                                                if data[4]==pin: 
+                                                      cur.execute( "UPDATE data SET aadhar = {} WHERE account_number = {}".format(new_aadhar_num,acc_num)) 
+                                                      con.commit() 
+                                                      print("aadhar number changed successfully") 
+                                                      return 
+                                                else: 
+                                                      print("you have entered wrong pin!!") 
+                                                      return 
+                                          except Exception as e: 
+                                                print('Error !!\n{}'.format(e)) 
+                              else: 
+                                    print("enter your 12 digit aadhar number correctly!") 
+                                    return 
+                        except Exception as e: 
+                                  print('Error !!\n{}'.format(e)) 
+      def update_phone_num(): 
+            while True: 
+                  try: 
+                        acc_num=int(input("Enter your account number : ")) 
+                        break 
+                  except Exception as e: 
+                                  print('Error !!\n{}'.format(e)) 
+            cur.execute("select * from data where account_number = {}".format(acc_num)) 
+            data=cur.fetchone() 
+            if data is None : 
+                  print("account number not found ...") 
+                  return 
+            else: 
+                  print("your current phone number is XXXXXX{}".format((data[2]%10000))) 
+                  while True: 
+                        try: 
+                              new_num=int(input("Enter your new 10 digit phone number here : ")) 
+                              if len(str(new_num))==10:  
+                                    while True: 
+                                          try: 
+                                                pin=int(input("Enter your pin : ")) 
+                                                if data[4]==pin: 
+                                                      cur.execute("UPDATE data SET mobile_number = {} WHERE account_number = {}".format(new_num,acc_num)) 
+                                                      con.commit() 
+                                                      print("mobile changed successfully") 
+                                                      return 
+                                                else: 
+                                                      print("you have entered wrong pin!!") 
+                                                      return 
+                                          except Exception as e: 
+                                                print('Error !!\n{}'.format(e)) 
+                              else: 
+                                    print("enter your 10 digit phone number correctly!") 
+                                    return 
+                        except Exception as e: 
+                                  print('Error !!\n{}'.format(e)) 
+      def update_pin(): 
+            while True: 
+                  try: 
+                        acc_num=int(input("Enter your account number : ")) 
+                        break 
+                  except Exception as e: 
+                                  print('Error !!\n{}'.format(e)) 
+            cur.execute("select * from data where account_number = {}".format(acc_num)) 
+            data=cur.fetchone() 
+            if data is None : 
+                  print("account number not found ...") 
+                  return 
+            else: 
+                  while True: 
+                        try: 
+                              pin=int(input("Enter your old pin : ")) 
+                              if data[4]==pin: 
+                                    new_pin=int(input("Enter your new 4 digit pin ")) 
+                                    if new_pin>999 and new_pin<=9999: 
+                                          re_new_pin=int(input("Re-enter your 4 digit new pin : ")) 
+                                          if new_pin==re_new_pin: 
+                                                cur.execute("UPDATE data SET pin = {} WHERE account_number = {}".format(new_pin,acc_num)) 
+                                                con.commit() 
+                                                print("You have successfully changed your pin..") 
+                                                return 
+                                          else:  
+                                                print("you have entered wrong pin..") 
+                                    else: 
+                                          print("Enter valid 4 digit pin ") 
+                        except Exception as e: 
+                              print('Error !!\n{}'.format(e)) 
+      print("                                               change information ") 
+      
+      print("==========================================================================================================\n"*2) 
+      print("To change name press----------------------------------1") 
+      print("To change aadhar number press-------------------------2") 
+      print("To change mobile number press-------------------------3") 
+      print("To change pin press ----------------------------------4") 
+      while True: 
+            try: 
+                  choice=int(input("Enter your choice : ")) 
+                  break 
+            except Exception as e: 
+                  print('Error !!\n{}'.format(e)) 
+      if choice ==1: 
+            update_name() 
+            return 
+      elif choice==2: 
+            update_aadhar_num() 
+            return 
+      elif choice==3: 
+            update_phone_num() 
+            return 
+      elif choice==4: 
+            update_pin() 
+            return 
+      else: 
+            print("Enter valid choice between 1-4..") 
+def delete_acc(): 
+      while True: 
+            try: 
+                  acc=int(input("Enter account number to be deleted : ")) 
+                  break 
+            except Exception as e: 
+                  print('Error !!\n{}'.format(e)) 
+      cur.execute('select * from data where account_number = {}'.format(acc)) 
+      data=cur.fetchone() 
+      if data is None: 
+            print("Account number not found!!") 
+            return 
+      else: 
+            while True: 
+                  try: 
+                        pin=int(input("Enter pin of your account : ")) 
+                        break 
+                  except Exception as e: 
+                        print('Error !!\n{}'.format(e)) 
+            if data[4]==pin: 
+                  if data[5]>0: 
+                        print("Kindly withrawl your balance before deleting your account!!!") 
+                        print("\nYour remaining balance is {}".format(data[5])) 
+                        return 
+                  else: 
+                        cur.execute("delete from data where account_number = {}".format(acc)) 
+                        con.commit() 
+                        print("Your account is deleted successfully!!") 
+                        return 
+            else: 
+                  print("Invalid pin!!") 
+                  return 
+def admin_login(): 
+      while True: 
+            try: 
+                  name=input("Enter Admin name : ").lower() 
+                  break 
+            except Exception as e: 
+                  print('Error !!\n{}'.format(e)) 
+      if name =="burhan": 
+            while True: 
+                  try: 
+                        password=input("Enter Admin password : ").lower() 
+                        break 
+                  except Exception as e: 
+                        print('Error !!\n{}'.format(e))  
+            if password=='1234': 
+                  print("logged in successfully") 
+                  print('\n'*2) 
+                  print('To see the report press---------------------------------1') 
+                  print('To see the account holder all details press ------------2') 
+                  choice=int(input("Enter your choice : ")) 
+                  if choice ==1: 
+                        cur.execute('Select * from report') 
+                        data=cur.fetchall() 
+                        for i in data: 
+                              print('{:>15} {:>15} {:>15} {:>15} '.format(i[0],i[1],i[2],i[3])) 
+                  elif choice ==2: 
+                        cur.execute('Select * from data') 
+                        data=cur.fetchall() 
+                        for i in data: 
+                              print('{:>20} {:>15} {:>15} {:>15} {:>15} {:>15} '.format(i[0],i[1],i[2],i[3],i[4],i[5])) 
+            else: 
+                  print("Incorrect password") 
+      else: 
+            print("Incorrect username!!") 
+def check_balance(): 
+      while True: 
+            try: 
+                  acc_num=int(input("Enter your account number : ")) 
+                  break 
+            except Exception as e: 
+                  print('Error !!\n{}'.format(e)) 
+      cur.execute('select * from data where account_number = {}'.format(acc_num)) 
+      data=cur.fetchone() 
+      if data is None: 
+            print('account number not found') 
+      else: 
+            while True: 
+                  try: 
+                        pin=int(input("Enter your account pin : ")) 
+                        break 
+                  except Exception as e: 
+                        print('Error !!\n{}'.format(e)) 
+            if data[4]==pin: 
+                  print('Your balance is {}'.format(data[5])) 
+def transaction_history(): 
+      while True: 
+            try: 
+                  acc_num=int(input("Enter your account number : ")) 
+                  break 
+            except Exception as e: 
+                  print('Error !!\n{}'.format(e)) 
+      cur.execute('select * from data where account_number = {}'.format(acc_num)) 
+      data=cur.fetchone() 
+      if data is None: 
+            print('account number not found') 
+      else: 
+            while True: 
+                  try: 
+                        pin=int(input("Enter your account pin : ")) 
+                        break 
+                  except Exception as e: 
+                        print('Error !!\n{}'.format(e)) 
+            if data[4]==pin: 
+                  cur.execute("SELECT * FROM transaction WHERE sencer_acc = {} OR receiver_acc = {}".format(acc_num,acc_num)) 
+                  transactions = cur.fetchall() 
+                  if not transactions: 
+                        print("No transactions found for this account.") 
+                  # Print header 
+                  print("{:<12} {:<12} {:<15} {:<10} {:<10} {:<20} {:<15}".format("Sender Acc","Receiver Acc","Date","Received","Withdrawl","Mode","Updated Balance"))  
+                  print("-"*100) 
+                  # Print transactions 
+                  for i in transactions: 
+                        print("{:<12} {:<12} {:<15} {:<10} {:<10} {:<20} {:<15}".format(i[0], i[1], str(i[2]), i[3], i[4], i[5], i[6]))      
+while True: 
+    print("                               Welcome to our bank ") 
+    print("---------------------------------------------------------------------------\n"*2) 
+    print() 
+    print("To create account press------------------------------------1") 
+    print("To deposit press-------------------------------------------2") 
+    print("To Withdrawl press-----------------------------------------3") 
+    print("To transfer money press------------------------------------4") 
+    print("To update account info press-------------------------------5") 
+    print("To check balance press-------------------------------------6") 
+    print("To check transaction history press-------------------------7") 
+    print("To Delete your account press-------------------------------8") 
+    print("To login into admin account--------------------------------9") 
+    print("To exit The program press---------------------------------10") 
+    try: 
+          choice=int(input("Enter your choice : ")) 
+    except Exception as e: 
+          print('Error !!\n{}'.format(e)) 
+          continue 
+    if choice ==1: 
+          createacc() 
+    elif choice==2: 
+          deposit() 
+    elif choice==3: 
+          withdrawl() 
+    elif choice==4: 
+          transfer() 
+    elif choice==5: 
+          update_info() 
+    elif choice==6: 
+          check_balance() 
+    elif choice==7: 
+          transaction_history() 
+    elif choice==8: 
+          delete_acc() 
+    elif choice==9: 
+          admin_login() 
+    elif choice==10: 
+          print('Thank you for using......\n bye bye...') 
+          break 
+    else:    
+          print("Enter valid choice between 1-9......") 
+          continue 
+    cont=input("Do you want to continue y/n : ").lower() 
+    if cont=='n':
+                                                          # Developed by Burhanuddin Saify (Class 12)
